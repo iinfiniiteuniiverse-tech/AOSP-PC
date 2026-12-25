@@ -1,0 +1,34 @@
+
+name: Android 17 Vanilla x86_64 GSI
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  download-gsi:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Download Official Android 17 Vanilla GSI
+        run: |
+          mkdir -p build/gsi
+          curl -L --fail --retry 3 \
+          https://dl.google.com/android/gsi/aosp_x86_64-exp-CP2A.260605.012-15430684-3da2ca55.zip \
+          -o build/gsi/android17-x86_64-vanilla-gsi.zip
+
+      - name: Verify SHA256
+        run: |
+          echo "3da2ca5599d304c4d92fe8c72f31d035a59db57c93ce073740ed4015ee034a8e  build/gsi/android17-x86_64-vanilla-gsi.zip" | sha256sum -c -
+
+      - name: List GSI contents
+        run: unzip -l build/gsi/android17-x86_64-vanilla-gsi.zip
+
+      - name: Upload GSI Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android17-x86_64-vanilla-gsi
+          path: build/gsi/android17-x86_64-vanilla-gsi.zip
+          retention-days: 7
