@@ -12,11 +12,20 @@ jobs:
       - name: Checkout AOSP-PC
         uses: actions/checkout@v4
 
+      
       - name: Clone PC project
         run: |
-          git clone --depth 1 \
-            https://github.com/somalapuram/aosp-pc-x86_64.git \
-            pc-base
+          git clone --depth 1 https://github.com/somalapuram/aosp-pc-x86_64.git pc-base
+
+          echo "=== PROJECT FILES ==="
+          ls -la pc-base
+
+          echo "=== README ==="
+          sed -n '1,180p' pc-base/README.md
+
+          echo "=== BUILD SCRIPT ==="
+          sed -n '1,200p' pc-base/build.sh
+
 
       - name: Inspect project
         run: |
