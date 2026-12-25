@@ -13,18 +13,28 @@ jobs:
         uses: actions/checkout@v4
 
       
-      - name: Clone PC project
+      
+      - name: Download PC project source
         run: |
-          git clone --depth 1 https://github.com/somalapuram/aosp-pc-x86_64.git pc-base
+          mkdir -p pc-base
+
+          curl -fL --retry 3 \
+            https://github.com/somalapuram/aosp-pc-x86_64/archive/refs/heads/main.tar.gz \
+            -o pc-base.tar.gz
+
+          tar -xzf pc-base.tar.gz \
+            --strip-components=1 \
+            -C pc-base
 
           echo "=== PROJECT FILES ==="
           ls -la pc-base
 
           echo "=== README ==="
-          sed -n '1,180p' pc-base/README.md
+          sed -n '1,200p' pc-base/README.md
 
           echo "=== BUILD SCRIPT ==="
           sed -n '1,200p' pc-base/build.sh
+
 
 
       - name: Inspect project
