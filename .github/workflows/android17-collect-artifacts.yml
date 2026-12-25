@@ -1,0 +1,51 @@
+
+name: Android 17 - Collect GSI and Kernel Artifacts
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout AOSP-PC
+        uses: actions/checkout@v4
+
+      - name: Download Android 17 GSI Artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p collected/gsi
+          gh run download 51819709113 \
+            --repo iinfiniiteuniiverse-tech/AOSP-PC \
+            --dir collected/gsi
+
+      - name: Download Android Common Kernel Artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p collected/kernel
+          gh run download 51825976190 \
+            --repo iinfiniiteuniiverse-tech/AOSP-PC \
+            --dir collected/kernel
+
+      - name: Show Downloaded Files
+        run: |
+          echo "===== GSI FILES ====="
+          find collected/gsi -type f
+
+          echo "===== KERNEL FILES ====="
+          find collected/kernel -type f
+
+      - name: Upload Combined Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: android17-pc-collected
+          path: collected/
+          if-no-files-found: error
+          retention-days: 7
