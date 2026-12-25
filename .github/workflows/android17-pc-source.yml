@@ -1,0 +1,37 @@
+
+name: Android 17 PC Source Setup
+
+on:
+  workflow_dispatch:
+
+jobs:
+  source-setup:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout AOSP-PC
+        uses: actions/checkout@v4
+
+      - name: Clone PC project
+        run: |
+          git clone --depth 1 \
+            https://github.com/somalapuram/aosp-pc-x86_64.git \
+            pc-base
+
+      - name: Inspect project
+        run: |
+          echo "=== PC PROJECT FILES ==="
+          ls -la pc-base
+
+          echo "=== BUILD SCRIPT ==="
+          sed -n '1,200p' pc-base/build.sh
+
+          echo "=== README ==="
+          sed -n '1,160p' pc-base/README.md
+
+      - name: Upload PC base source
+        uses: actions/upload-artifact@v4
+        with:
+          name: Android17-PC-Base
+          path: pc-base/
+          retention-days: 7
