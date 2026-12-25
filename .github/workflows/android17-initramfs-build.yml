@@ -20,15 +20,27 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y busybox-static cpio gzip file
 
+      
       - name: Create initramfs root
         run: |
           ROOT="$GITHUB_WORKSPACE/rootfs"
 
-          mkdir -p "$ROOT"/{bin,sbin,etc,proc,sys,dev,tmp,root,mnt,system}
+          mkdir -p \
+            "$ROOT/bin" \
+            "$ROOT/sbin" \
+            "$ROOT/etc" \
+            "$ROOT/proc" \
+            "$ROOT/sys" \
+            "$ROOT/dev" \
+            "$ROOT/tmp" \
+            "$ROOT/root" \
+            "$ROOT/mnt" \
+            "$ROOT/system"
 
           cp /usr/bin/busybox "$ROOT/bin/busybox"
 
-          chroot "$ROOT" /bin/busybox --install -s /bin
+          sudo chroot "$ROOT" /bin/busybox --install -s /bin
+
 
       - name: Create init script
         run: |
