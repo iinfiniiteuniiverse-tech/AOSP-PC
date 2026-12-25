@@ -1,0 +1,54 @@
+
+name: AOSP-PC Android 17 Common Kernel
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout AOSP-PC
+        uses: actions/checkout@v4
+
+      - name: Install Android kernel tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            git build-essential bc bison flex \
+            libssl-dev libelf-dev libncurses-dev \
+            dwarves cpio xz-utils zstd \
+            python3 pahole
+
+      - name: Clone Android 17 Common Kernel
+        run: |
+          git clone --depth 1 \
+            https://android.googlesource.com/kernel/common \
+            --branch android17-6.18 \
+            android-kernel
+
+      - name: Configure x86_64 kernel
+        run: |
+          cd android-kernel
+          make x86_64_defconfig
+
+      - name: Build kernel
+        run: |
+          cd android-kernel
+          make -j2
+
+      - name: Verify kernel
+        run: |
+          ls -lh android-kernel/arch/x86/boot/bzImage
+          file android-kernel/arch/x86/boot/bzImage
+
+      - name: Upload Android kernel test
+        uses: actions/upload-artifact@v4
+        with:
+          name: AOSP-PC-Android17-Common-Kernel
+          path: android-kernel/arch/x86/boot/bzImage
+          retention-days: 7
