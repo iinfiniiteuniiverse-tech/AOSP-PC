@@ -9,25 +9,53 @@ permissions:
 
 jobs:
   download-gsi:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
 
     steps:
-      - name: Download Official Android 17 Vanilla GSI
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl unzip
+
+      - name: Download Android 17 Vanilla x86_64 GSI
         run: |
           mkdir -p build/gsi
-          URL="https://developer.android.com/developers/android/cinnamonbun/images/gsi/aosp_x86_64-exp-CP2A.260605.012-15430684-3da2ca55.zip"
-          curl -L --fail --retry 3 "$URL" -o build/gsi/android17-x86_64-vanilla-gsi.zip
+
+          URL="https://dl.google.com/developers/android/cinnamonbun/images/gsi/aosp_x86_64-exp-DP11.261109.014-17195202-a670195e.zip"
+
+          curl -fL --retry 3 --retry-delay 5 \
+            "$URL" \
+            -o build/gsi/android17-vanilla-x86_64-gsi.zip
 
       - name: Verify SHA256
         run: |
-          echo "3da2ca5599d304c4d92fe8c72f31d035a59db57c93ce073740ed4015ee034a8e  build/gsi/android17-x86_64-vanilla-gsi.zip" | sha256sum -c -
+          echo "Checking GSI checksum..."
 
-      - name: List GSI contents
-        run: unzip -l build/gsi/android17-x86_64-vanilla-gsi.zip
+          EXPECTED="a670195eee268701c699964dd15be94425a04f6fd63c7264cb7fe4f8da1ff316"
 
-      - name: Upload GSI Artifact
+          ACTUAL=$(sha256sum build/gsi/android17-vanilla-x86_64-gsi.zip | awk '{print $1}')
+
+          echo "Expected: $EXPECTED"
+          echo "Actual:   $ACTUAL"
+
+          if [ "$EXPECTED" != "$ACTUAL" ]; then
+            echo "ERROR: SHA256 checksum mismatch!"
+            exit 1
+          fi
+
+          echo "Checksum verified successfully."
+
+      - name: Inspect GSI ZIP
+        run: |
+          unzip -l build/gsi/android17-vanilla-x86_64-gsi.zip
+
+      - name: Upload GSI artifact
         uses: actions/upload-artifact@v4
         with:
-          name: android17-x86_64-vanilla-gsi
-          path: build/gsi/android17-x86_64-vanilla-gsi.zip
+          name: Android17-Vanilla-x86_64-GSI
+          path: build/gsi/android17-vanilla-x86_64-gsi.zip
+          compression-level: 0
           retention-days: 7
