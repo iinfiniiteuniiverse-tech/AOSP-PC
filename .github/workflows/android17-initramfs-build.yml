@@ -1,0 +1,78 @@
+
+name: AOSP-PC Initramfs Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  initramfs:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout AOSP-PC
+        uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y busybox-static cpio gzip file
+
+      - name: Create initramfs root
+        run: |
+          ROOT="$GITHUB_WORKSPACE/rootfs"
+
+          mkdir -p "$ROOT"/{bin,sbin,etc,proc,sys,dev,tmp,root,mnt,system}
+
+          cp /usr/bin/busybox "$ROOT/bin/busybox"
+
+          chroot "$ROOT" /bin/busybox --install -s /bin
+
+      - name: Create init script
+        run: |
+          cat > rootfs/init <<'EOF'
+          #!/bin/sh
+
+          export PATH=/bin:/sbin
+
+          mount -t proc proc /proc
+          mount -t sysfs sysfs /sys
+          mount -t devtmpfs devtmpfs /dev 2>/dev/null
+
+          echo ""
+          echo "================================"
+          echo "       AOSP-PC Android 17"
+          echo "       Initramfs Starting"
+          echo "================================"
+          echo ""
+
+          echo "Kernel booted."
+          echo "Minimal initramfs loaded."
+          echo "Android system integration pending."
+
+          exec /bin/sh
+          EOF
+
+          chmod +x rootfs/init
+
+      - name: Pack initramfs
+        run: |
+          cd rootfs
+
+          find . -print0 | \
+            cpio --null -ov --format=newc | \
+            gzip -9 > ../initramfs.img
+
+          cd ..
+
+          file initramfs.img
+          ls -lh initramfs.img
+
+      - name: Upload initramfs
+        uses: actions/upload-artifact@v4
+        with:
+          name: AOSP-PC-Initramfs-Test
+          path: initramfs.img
+          retention-days: 7
