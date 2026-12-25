@@ -15,9 +15,8 @@ jobs:
       - name: Download Official Android 17 Vanilla GSI
         run: |
           mkdir -p build/gsi
-          curl -L --fail --retry 3 \
-          https://dl.google.com/android/gsi/aosp_x86_64-exp-CP2A.260605.012-15430684-3da2ca55.zip \
-          -o build/gsi/android17-x86_64-vanilla-gsi.zip
+          URL="https://developer.android.com/developers/android/cinnamonbun/images/gsi/aosp_x86_64-exp-CP2A.260605.012-15430684-3da2ca55.zip"
+          curl -L --fail --retry 3 "$URL" -o build/gsi/android17-x86_64-vanilla-gsi.zip
 
       - name: Verify SHA256
         run: |
