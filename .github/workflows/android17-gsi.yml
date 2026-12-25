@@ -48,6 +48,29 @@ jobs:
 
           echo "Checksum verified successfully."
 
+          
+      - name: Extract GSI
+        run: |
+          mkdir -p build/gsi/extracted
+          unzip -o build/gsi/android17-vanilla-x86_64-gsi.zip \
+            -d build/gsi/extracted
+
+      - name: Inspect extracted files
+        run: |
+          echo "=== GSI FILES ==="
+          find build/gsi/extracted -maxdepth 2 -type f
+
+          echo "=== FILE SIZES ==="
+          du -ah build/gsi/extracted | sort -h
+
+      - name: Upload extracted GSI
+        uses: actions/upload-artifact@v4
+        with:
+          name: Android17-GSI-Extracted
+          path: build/gsi/extracted/
+          compression-level: 0
+          retention-days: 7
+
       - name: Inspect GSI ZIP
         run: |
           unzip -l build/gsi/android17-vanilla-x86_64-gsi.zip
