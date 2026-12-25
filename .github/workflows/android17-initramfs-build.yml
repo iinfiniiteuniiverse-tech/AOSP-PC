@@ -20,49 +20,29 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y busybox-static cpio gzip file
 
-      
       - name: Create initramfs root
         run: |
-          ROOT="$GITHUB_WORKSPACE/rootfs"
+          ROOT="$PWD/rootfs"
 
-          mkdir -p \
-            "$ROOT/bin" \
-            "$ROOT/sbin" \
-            "$ROOT/etc" \
-            "$ROOT/proc" \
-            "$ROOT/sys" \
-            "$ROOT/dev" \
-            "$ROOT/tmp" \
-            "$ROOT/root" \
-            "$ROOT/mnt" \
-            "$ROOT/system"
+          mkdir -p "$ROOT/bin" "$ROOT/sbin" "$ROOT/etc" "$ROOT/proc" "$ROOT/sys" "$ROOT/dev" "$ROOT/tmp" "$ROOT/root" "$ROOT/mnt" "$ROOT/system"
 
           cp /usr/bin/busybox "$ROOT/bin/busybox"
 
-          sudo chroot "$ROOT" /bin/busybox --install -s /bin
-
+          chmod +x "$ROOT/bin/busybox"
 
       - name: Create init script
         run: |
           cat > rootfs/init <<'EOF'
           #!/bin/sh
-
           export PATH=/bin:/sbin
 
           mount -t proc proc /proc
           mount -t sysfs sysfs /sys
           mount -t devtmpfs devtmpfs /dev 2>/dev/null
 
-          echo ""
-          echo "================================"
-          echo "       AOSP-PC Android 17"
-          echo "       Initramfs Starting"
-          echo "================================"
-          echo ""
-
-          echo "Kernel booted."
-          echo "Minimal initramfs loaded."
-          echo "Android system integration pending."
+          echo "AOSP-PC Android 17 Initramfs"
+          echo "Minimal initramfs started"
+          echo "Android integration pending"
 
           exec /bin/sh
           EOF
@@ -72,13 +52,8 @@ jobs:
       - name: Pack initramfs
         run: |
           cd rootfs
-
-          find . -print0 | \
-            cpio --null -ov --format=newc | \
-            gzip -9 > ../initramfs.img
-
+          find . -print0 | cpio --null -ov --format=newc | gzip -9 > ../initramfs.img
           cd ..
-
           file initramfs.img
           ls -lh initramfs.img
 
