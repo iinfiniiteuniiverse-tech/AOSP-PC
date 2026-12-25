@@ -1,0 +1,156 @@
+
+name: AOSP-PC Android 17 Foundation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  foundation:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout AOSP-PC
+        uses: actions/checkout@v4
+
+      - name: Install PC ISO tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            grub-efi-amd64-bin \
+            grub-pc-bin \
+            xorriso \
+            mtools \
+            dosfstools \
+            unzip \
+            file
+
+      - name: Create AOSP-PC structure
+        run: |
+          mkdir -p aosp-pc/{boot,kernel,initramfs,system,device,build,iso}
+
+          cat > aosp-pc/README.md <<'EOF'
+          # AOSP-PC Android 17
+
+          Custom Android 17 Vanilla x86_64 PC OS project.
+
+          Target:
+          - x86_64 UEFI PC
+          - Intel laptop/desktop
+          - Android 17 AOSP GSI
+          - GRUB bootloader
+          - Custom Linux kernel
+          - Custom initramfs
+
+          Current stage:
+          Boot and ISO build foundation.
+
+          NOTE:
+          This is not yet a bootable Android ISO.
+          Kernel, initramfs and Android PC integration
+          must be completed before booting.
+          EOF
+
+      - name: Create GRUB configuration
+        run: |
+          cat > aosp-pc/boot/grub.cfg <<'EOF'
+          set timeout=5
+          set default=0
+
+          menuentry "AOSP-PC Android 17" {
+              echo "AOSP-PC boot foundation"
+              echo "Android kernel integration is pending."
+              sleep 5
+          }
+
+          menuentry "Reboot" {
+              reboot
+          }
+
+          menuentry "Power Off" {
+              halt
+          }
+          EOF
+
+      - name: Create ISO assembly script
+        run: |
+          cat > aosp-pc/build/build_iso.sh <<'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+
+          ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+          ISO_ROOT="$ROOT/iso"
+          OUT="$ROOT/build/AOSP-PC-Android17-x86_64.iso"
+
+          mkdir -p "$ISO_ROOT/boot/grub"
+          mkdir -p "$ROOT/build"
+
+          if [ ! -f "$ROOT/kernel/bzImage" ]; then
+              echo "ERROR: kernel/bzImage missing"
+              exit 1
+          fi
+
+          if [ ! -f "$ROOT/initramfs/initramfs.img" ]; then
+              echo "ERROR: initramfs/initramfs.img missing"
+              exit 1
+          fi
+
+          if [ ! -f "$ROOT/system/system.img" ]; then
+              echo "ERROR: system/system.img missing"
+              exit 1
+          fi
+
+          cp "$ROOT/kernel/bzImage" "$ISO_ROOT/boot/"
+          cp "$ROOT/initramfs/initramfs.img" "$ISO_ROOT/boot/"
+          cp "$ROOT/system/system.img" "$ISO_ROOT/boot/"
+          cp "$ROOT/boot/grub.cfg" "$ISO_ROOT/boot/grub/grub.cfg"
+
+          grub-mkstandalone \
+            -O x86_64-efi \
+            -o "$ISO_ROOT/boot/BOOTX64.EFI" \
+            "boot/grub/grub.cfg=$ROOT/boot/grub.cfg"
+
+          grub-mkstandalone \
+            -O i386-pc \
+            -o "$ROOT/build/core.img" \
+            "boot/grub/grub.cfg=$ROOT/boot/grub.cfg"
+
+          grub-mkrescue \
+            -o "$OUT" \
+            "$ISO_ROOT"
+
+          echo "ISO created: $OUT"
+          EOF
+
+          chmod +x aosp-pc/build/build_iso.sh
+
+      - name: Create project stage report
+        run: |
+          cat > aosp-pc/build/STATUS.txt <<'EOF'
+          AOSP-PC ANDROID 17
+
+          Foundation created.
+
+          Completed:
+          - Project folder structure
+          - GRUB boot configuration
+          - ISO assembly script
+
+          Pending:
+          - Android-compatible x86_64 kernel
+          - PC initramfs
+          - Hardware/device configuration
+          - GSI system image integration
+          - Android boot service integration
+
+          Current foundation is not a bootable Android OS.
+          EOF
+
+      - name: Upload AOSP-PC foundation
+        uses: actions/upload-artifact@v4
+        with:
+          name: AOSP-PC-Android17-Foundation
+          path: aosp-pc/
+          retention-days: 7
