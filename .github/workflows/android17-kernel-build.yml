@@ -1,0 +1,52 @@
+
+name: AOSP-PC x86_64 Kernel Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout AOSP-PC
+        uses: actions/checkout@v4
+
+      - name: Install kernel build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            git build-essential bc bison flex \
+            libssl-dev libelf-dev libncurses-dev \
+            dwarves cpio xz-utils zstd
+
+      - name: Download Linux kernel source
+        run: |
+          git clone --depth 1 \
+            https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git \
+            linux-kernel
+
+      - name: Configure x86_64 kernel
+        run: |
+          cd linux-kernel
+          make x86_64_defconfig
+
+      - name: Build kernel
+        run: |
+          cd linux-kernel
+          make -j2
+
+      - name: Check kernel image
+        run: |
+          ls -lh linux-kernel/arch/x86/boot/bzImage
+          file linux-kernel/arch/x86/boot/bzImage
+
+      - name: Upload kernel image
+        uses: actions/upload-artifact@v4
+        with:
+          name: AOSP-PC-x86_64-Kernel-Test
+          path: linux-kernel/arch/x86/boot/bzImage
+          retention-days: 7
