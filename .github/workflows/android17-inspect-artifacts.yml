@@ -1,0 +1,60 @@
+
+name: Android 17 - Inspect GSI and Kernel
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download GSI Artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p inspect/gsi
+          gh run download 51819709113 \
+            --repo iinfiniiteuniiverse-tech/AOSP-PC \
+            --dir inspect/gsi
+
+      - name: Download Kernel Artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p inspect/kernel
+          gh run download 51825976190 \
+            --repo iinfiniiteuniiverse-tech/AOSP-PC \
+            --dir inspect/kernel
+
+      - name: Inspect Files
+        run: |
+          mkdir -p inspect/report
+
+          {
+            echo "===== GSI FILES ====="
+            find inspect/gsi -type f
+
+            echo "===== KERNEL FILES ====="
+            find inspect/kernel -type f
+
+            echo "===== FILE TYPES ====="
+            find inspect -type f -exec file {} \;
+
+            echo "===== ZIP CONTENTS ====="
+            find inspect -type f -name "*.zip" -print0 |
+            while IFS= read -r -d '' f; do
+              echo "----- $f -----"
+              unzip -l "$f" | head -30
+            done
+          } | tee inspect/report/inspection.txt
+
+      - name: Upload Inspection Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: android17-artifact-inspection
+          path: inspect/report/
