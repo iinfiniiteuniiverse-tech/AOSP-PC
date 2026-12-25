@@ -1,0 +1,63 @@
+
+name: Android 17 PC Build Environment
+
+on:
+  workflow_dispatch:
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout AOSP-PC
+        uses: actions/checkout@v4
+
+      - name: Check runner
+        run: |
+          echo "=== CPU ==="
+          nproc
+
+          echo "=== RAM ==="
+          free -h
+
+          echo "=== DISK ==="
+          df -h
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+
+          sudo apt-get install -y \
+            git git-lfs curl wget \
+            python3 python3-pip \
+            build-essential gcc g++ make \
+            bc bison flex \
+            libssl-dev libelf-dev \
+            libncurses-dev \
+            zip unzip rsync \
+            ccache \
+            openjdk-17-jdk \
+            openssl \
+            lz4 zstd \
+            cpio \
+            file \
+            xz-utils \
+            dosfstools \
+            mtools \
+            grub-efi-amd64-bin \
+            grub-pc-bin \
+            xorriso \
+            squashfs-tools
+
+      - name: Check Android build tools
+        run: |
+          git --version
+          python3 --version
+          java -version
+          xorriso -version
+          grub-mkstandalone --version
+
+      - name: Environment ready
+        run: |
+          echo "PC build dependencies installed."
+          echo "Next stage: source sync and Android build."
